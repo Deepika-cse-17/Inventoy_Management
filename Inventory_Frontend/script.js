@@ -1,6 +1,6 @@
 const API_ROOT = ["localhost", "127.0.0.1"].includes(window.location.hostname)
   ? `${window.location.origin}/api`
-  : "https://inventory-backend-7bni.onrender.com/api";
+  : "https://inventoy-management.onrender.com/api";
 const API_BASE_URL = `${API_ROOT}/inventory`;
 const PAGE_SIZE = 10;
 const EXPIRING_WINDOW_DAYS = 30;
