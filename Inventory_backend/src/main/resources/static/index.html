@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12382d">
+  <title>Inventory | Warehouse</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" aria-label="Warehouse dashboard">
+        <span class="brand-mark" aria-hidden="true">W</span>
+        <span>Warehouse<span class="brand-caption">Inventory control</span></span>
+      </a>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-link active" type="button" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">01</span>Dashboard
+        </button>
+        <button class="nav-link" type="button" data-view="inventory">
+          <span class="nav-icon" aria-hidden="true">02</span>Inventory
+        </button>
+        <button class="nav-link" type="button" data-movement="IN">
+          <span class="nav-icon" aria-hidden="true">03</span>Stock In
+        </button>
+        <button class="nav-link" type="button" data-movement="OUT">
+          <span class="nav-icon" aria-hidden="true">04</span>Stock Out
+        </button>
+        <button class="nav-link" type="button" data-view="history">
+          <span class="nav-icon" aria-hidden="true">05</span>History
+        </button>
+        <button class="nav-link" id="operationsNav" type="button" data-view="operations" hidden>
+          <span class="nav-icon" aria-hidden="true">06</span>Operations
+        </button>
+        <button class="nav-link" type="button" data-view="contact">
+          <span class="nav-icon" aria-hidden="true">07</span>Contact Us
+        </button>
+        <button class="nav-link" id="adminMessagesNav" type="button" data-view="messages" hidden>
+          <span class="nav-icon" aria-hidden="true">08</span>Messages
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="status-dot" aria-hidden="true"></span>
+        Connected to inventory service
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">
+          <span class="brand-mark" aria-hidden="true">W</span>
+          <span>Warehouse</span>
+        </div>
+        <label class="search-box" for="searchInput">
+          <span aria-hidden="true" class="search-icon"></span>
+          <input id="searchInput" type="search" placeholder="Search name or product ID" autocomplete="off">
+          <span class="search-shortcut" aria-hidden="true">Search</span>
+        </label>
+        <button class="button button-primary" id="addItemButton" type="button">
+          <span class="button-plus" aria-hidden="true">+</span>Add item
+        </button>
+        <div class="session-controls">
+          <span id="sessionLabel" class="session-label"></span>
+          <button class="button button-outline" id="logoutButton" type="button">Logout</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section id="dashboardView" class="view-panel">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Overview</p>
+              <h1>Inventory dashboard</h1>
+              <p class="subheading">A clear view of your stock, movement, and inventory health.</p>
+            </div>
+            <div class="date-label" id="todayLabel"></div>
+          </div>
+
+          <section class="stat-grid" aria-label="Inventory statistics">
+            <article class="stat-card">
+              <div class="stat-header"><span>Total items</span><span class="stat-symbol">01</span></div>
+              <strong id="statItems" class="stat-value">—</strong>
+              <span class="stat-note">Distinct products</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-header"><span>Total quantity</span><span class="stat-symbol">02</span></div>
+              <strong id="statQuantity" class="stat-value">—</strong>
+              <span class="stat-note">Units on hand</span>
+            </article>
+            <article class="stat-card">
+              <div class="stat-header"><span>Categories</span><span class="stat-symbol">03</span></div>
+              <strong id="statCategories" class="stat-value">—</strong>
+              <span class="stat-note">Product groups</span>
+            </article>
+            <article class="stat-card stat-value-card">
+              <div class="stat-header"><span>Stock value</span><span class="stat-symbol">₹</span></div>
+              <strong id="statValue" class="stat-value">—</strong>
+              <span class="stat-note">Estimated inventory value</span>
+            </article>
+            <article class="stat-card stat-warning">
+              <div class="stat-header"><span>Low stock</span><span class="stat-symbol">05</span></div>
+              <strong id="statLowStock" class="stat-value">—</strong>
+              <span class="stat-note">At or below reorder level</span>
+            </article>
+            <article class="stat-card stat-alert">
+              <div class="stat-header"><span>Expiring in 30 days</span><span class="stat-symbol">06</span></div>
+              <strong id="statExpiring" class="stat-value">—</strong>
+              <span class="stat-note">Includes expired items</span>
+            </article>
+          </section>
+
+          <section class="panel notification-panel" aria-labelledby="userNotificationsTitle">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Notifications</p>
+                <h2 id="userNotificationsTitle">Your low-stock alerts</h2>
+                <p class="panel-subtitle" id="userNotificationCount">Loading alerts...</p>
+              </div>
+              <button class="button button-outline" id="refreshUserNotificationsButton" type="button">Refresh alerts</button>
+            </div>
+            <div class="notification-list" id="userNotificationList" aria-live="polite">
+              <p class="message-empty">Loading alerts...</p>
+            </div>
+          </section>
+
+          <section class="panel chart-panel" aria-labelledby="categoryChartTitle">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Stock distribution</p>
+                <h2 id="categoryChartTitle">Stock by category</h2>
+              </div>
+              <span class="chart-unit">Units on hand</span>
+            </div>
+            <div class="category-chart" id="categoryChart" aria-live="polite">
+              <p class="chart-message">Loading category totals...</p>
+            </div>
+          </section>
+
+          <section class="panel inventory-panel" id="inventorySection">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Stock overview</p>
+                <h2>Inventory</h2>
+                <p id="inventoryCount" class="panel-subtitle">Loading inventory...</p>
+              </div>
+              <div class="table-controls">
+                <label class="control-label" for="sortSelect">Sort by</label>
+                <select class="filter-select" id="sortSelect">
+                  <option value="name">Name A–Z</option>
+                  <option value="idAsc">Product ID</option>
+                  <option value="quantityAsc">Quantity: low first</option>
+                  <option value="quantityDesc">Quantity: high first</option>
+                  <option value="expiration">Expiration: soonest</option>
+                  <option value="priceDesc">Unit price: high first</option>
+                  <option value="category">Category A–Z</option>
+                </select>
+                <label class="control-label" for="categorySelect">Category</label>
+                <select class="filter-select" id="categorySelect"><option value="">All categories</option></select>
+                <label class="toggle-label" for="lowStockToggle">
+                  <input id="lowStockToggle" type="checkbox"><span class="toggle-track"></span>
+                  Low stock only
+                </label>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="inventory-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Quantity</th>
+                    <th scope="col">Unit price</th><th scope="col">Expiration</th><th scope="col">Status</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="inventoryRows">
+                  <tr><td class="table-message" colspan="8">Loading inventory...</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="pagination">
+              <span id="pageSummary">Page 1 of 1</span>
+              <div class="pagination-actions">
+                <button class="button button-outline" id="previousPage" type="button">Previous</button>
+                <button class="button button-outline" id="nextPage" type="button">Next</button>
+              </div>
+            </div>
+          </section>
+        </section>
+
+        <section id="historyView" class="view-panel" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Audit trail</p>
+              <h1>Stock history</h1>
+              <p class="subheading">Recorded stock receipts and issues across your inventory.</p>
+            </div>
+            <button class="button button-outline" id="refreshHistoryButton" type="button">Refresh history</button>
+          </div>
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Recent movements</h2>
+                <p class="panel-subtitle" id="historyCount">Loading movement history...</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="inventory-table history-table">
+                <thead>
+                  <tr><th scope="col">Product ID</th><th scope="col">Movement</th><th scope="col">Quantity</th><th scope="col">Performed by</th><th scope="col">Date and time</th></tr>
+                </thead>
+                <tbody id="historyRows">
+                  <tr><td class="table-message" colspan="5">Loading movement history...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="operationsView" class="view-panel" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Warehouse workflows</p>
+              <h1>Operations</h1>
+              <p class="subheading">Manage purchasing, sales, storage, and inventory alerts.</p>
+            </div>
+          </div>
+          <nav class="operations-tabs" aria-label="Operations sections">
+            <button class="operation-tab active" type="button" data-operations-tab="suppliers">Suppliers & orders</button>
+            <button class="operation-tab" type="button" data-operations-tab="sales">Sales</button>
+            <button class="operation-tab" type="button" data-operations-tab="storage">Locations & batches</button>
+            <button class="operation-tab" type="button" data-operations-tab="alerts">Alerts & audit</button>
+          </nav>
+
+          <section class="operations-panel" id="operationsSuppliersPanel">
+            <section class="panel operations-panel-card">
+              <div class="panel-heading">
+                <div><h2>Suppliers</h2><p class="panel-subtitle">Supplier directory used by purchase orders.</p></div>
+              </div>
+              <form id="supplierForm" class="ops-form">
+                <div class="field"><label for="supplierName">Supplier name <span>*</span></label><input id="supplierName" name="name" maxlength="150" required></div>
+                <div class="field"><label for="supplierEmail">Email</label><input id="supplierEmail" name="email" type="email" maxlength="254"></div>
+                <div class="field"><label for="supplierPhone">Phone</label><input id="supplierPhone" name="phone" maxlength="30"></div>
+                <div class="field"><label for="supplierAddress">Address</label><input id="supplierAddress" name="address" maxlength="500"></div>
+                <button class="button button-primary" type="submit">Add supplier</button>
+              </form>
+              <p id="supplierFormError" class="form-error" role="alert" hidden></p>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Address</th></tr></thead>
+                  <tbody id="supplierRows"><tr><td class="table-message" colspan="4">Loading suppliers...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading">
+                <div><h2>Purchase orders</h2><p class="panel-subtitle">Receive full or partial quantities into inventory.</p></div>
+              </div>
+              <form id="purchaseOrderForm" class="ops-form">
+                <div class="field"><label for="purchaseSupplier">Supplier <span>*</span></label><select id="purchaseSupplier" required><option value="">Select a supplier</option></select></div>
+                <div class="field"><label for="purchaseProduct">Product <span>*</span></label><select id="purchaseProduct" required><option value="">Select a product</option></select></div>
+                <div class="field"><label for="purchaseQuantity">Order quantity <span>*</span></label><input id="purchaseQuantity" type="number" min="1" step="1" required></div>
+                <button class="button button-primary" type="submit">Create order</button>
+              </form>
+              <p id="purchaseOrderFormError" class="form-error" role="alert" hidden></p>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Order</th><th>Supplier</th><th>Product</th><th>Ordered</th><th>Received</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+                  <tbody id="purchaseOrderRows"><tr><td class="table-message" colspan="8">Loading purchase orders...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="operations-panel" id="operationsSalesPanel" hidden>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading">
+                <div><h2>Record a sale</h2><p class="panel-subtitle">Recording a sale deducts stock and saves the sale total.</p></div>
+              </div>
+              <form id="saleForm" class="ops-form">
+                <div class="field"><label for="saleCustomer">Customer <span>*</span></label><input id="saleCustomer" maxlength="150" required></div>
+                <div class="field"><label for="saleProduct">Product <span>*</span></label><select id="saleProduct" required><option value="">Select a product</option></select></div>
+                <div class="field"><label for="saleQuantity">Quantity <span>*</span></label><input id="saleQuantity" type="number" min="1" step="1" required></div>
+                <button class="button button-primary" type="submit">Record sale</button>
+              </form>
+              <p id="saleFormError" class="form-error" role="alert" hidden></p>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Customer</th><th>Product</th><th>Quantity</th><th>Unit price</th><th>Total</th><th>Date</th></tr></thead>
+                  <tbody id="saleRows"><tr><td class="table-message" colspan="6">Loading sales...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="operations-panel" id="operationsStoragePanel" hidden>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading"><div><h2>Inventory locations</h2><p class="panel-subtitle">Create warehouse, rack, and bin location codes.</p></div></div>
+              <form id="locationForm" class="ops-form">
+                <div class="field"><label for="locationCode">Location code <span>*</span></label><input id="locationCode" maxlength="100" required></div>
+                <div class="field"><label for="locationWarehouse">Warehouse</label><input id="locationWarehouse" maxlength="150"></div>
+                <div class="field"><label for="locationRack">Rack</label><input id="locationRack" maxlength="150"></div>
+                <div class="field"><label for="locationBin">Bin</label><input id="locationBin" maxlength="150"></div>
+                <button class="button button-primary" type="submit">Add location</button>
+              </form>
+              <p id="locationFormError" class="form-error" role="alert" hidden></p>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Code</th><th>Warehouse</th><th>Rack</th><th>Bin</th></tr></thead>
+                  <tbody id="locationRows"><tr><td class="table-message" colspan="4">Loading locations...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading"><div><h2>Stock batches</h2><p class="panel-subtitle">Batch tracking is separate from on-hand quantity; use stock-in to adjust inventory.</p></div></div>
+              <form id="batchForm" class="ops-form">
+                <div class="field"><label for="batchProduct">Product <span>*</span></label><select id="batchProduct" required><option value="">Select a product</option></select></div>
+                <div class="field"><label for="batchNumber">Batch number <span>*</span></label><input id="batchNumber" maxlength="100" required></div>
+                <div class="field"><label for="batchQuantity">Batch quantity <span>*</span></label><input id="batchQuantity" type="number" min="0" step="1" required></div>
+                <div class="field"><label for="batchExpiry">Expiry date</label><input id="batchExpiry" type="date"></div>
+                <button class="button button-primary" type="submit">Add batch</button>
+              </form>
+              <p id="batchFormError" class="form-error" role="alert" hidden></p>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Batch</th><th>Product</th><th>Quantity</th><th>Expiry</th></tr></thead>
+                  <tbody id="batchRows"><tr><td class="table-message" colspan="4">Select a product to view batches.</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+
+          <section class="operations-panel" id="operationsAlertsPanel" hidden>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading">
+                <div><h2>Inventory alerts</h2><p class="panel-subtitle">Generate low-stock and near-expiry alerts from current inventory.</p></div>
+                <div class="ops-toolbar">
+                  <button class="button button-outline" id="exportInventoryButton" type="button">Export inventory CSV</button>
+                  <button class="button button-outline" id="exportMovementsButton" type="button">Export movements CSV</button>
+                  <button class="button button-primary" id="generateNotificationsButton" type="button">Generate alerts</button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>Type</th><th>Alert</th><th>Created</th><th>Status</th><th>Action</th></tr></thead>
+                  <tbody id="notificationRows"><tr><td class="table-message" colspan="5">Loading alerts...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel operations-panel-card">
+              <div class="panel-heading"><div><h2>Audit log</h2><p class="panel-subtitle">Recent recorded operations and the user who performed them.</p></div></div>
+              <div class="table-scroll">
+                <table class="inventory-table operations-table">
+                  <thead><tr><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>Date</th></tr></thead>
+                  <tbody id="auditRows"><tr><td class="table-message" colspan="5">Loading audit log...</td></tr></tbody>
+                </table>
+              </div>
+            </section>
+          </section>
+        </section>
+
+        <section id="contactView" class="view-panel" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Support</p>
+              <h1>Contact us</h1>
+              <p class="subheading">Send a message to the inventory team.</p>
+            </div>
+          </div>
+          <section class="panel contact-panel">
+            <form id="contactForm" class="contact-form" novalidate>
+              <div class="form-grid">
+                <div class="field" data-field="name">
+                  <label for="contactName">Name</label>
+                  <input id="contactName" name="name" maxlength="120" autocomplete="name" required>
+                  <small class="field-error" id="contact-error-name"></small>
+                </div>
+                <div class="field" data-field="email">
+                  <label for="contactEmail">Email</label>
+                  <input id="contactEmail" name="email" type="email" maxlength="254" autocomplete="email" required>
+                  <small class="field-error" id="contact-error-email"></small>
+                </div>
+                <div class="field field-wide" data-field="message">
+                  <label for="contactMessage">Message</label>
+                  <textarea id="contactMessage" name="message" maxlength="4000" rows="6" required></textarea>
+                  <small class="field-error" id="contact-error-message"></small>
+                </div>
+              </div>
+              <p id="contactFormError" class="form-error" role="alert" hidden></p>
+              <button class="button button-primary" type="submit">Send message</button>
+            </form>
+          </section>
+        </section>
+
+        <section id="messagesView" class="view-panel" hidden>
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">Admin</p>
+              <h1>Contact messages</h1>
+              <p class="subheading">Messages submitted through Contact Us.</p>
+            </div>
+            <button class="button button-outline" id="refreshMessagesButton" type="button">Refresh messages</button>
+          </div>
+          <section class="panel">
+            <p class="panel-subtitle" id="messagesCount">Loading contact messages...</p>
+            <div class="message-list" id="contactMessages" aria-live="polite"></div>
+          </section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="itemDialog" aria-labelledby="itemDialogTitle">
+    <form id="itemForm" class="dialog-form" novalidate>
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Inventory details</p>
+          <h2 id="itemDialogTitle">Add item</h2>
+          <p class="panel-subtitle" id="itemDialogSubtitle">Enter the product details and opening quantity.</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="itemDialog" aria-label="Close dialog">×</button>
+      </div>
+      <input type="hidden" id="formMode" value="add">
+      <div class="form-grid">
+        <div class="field" data-field="productId">
+          <label for="productId">Product ID <span>*</span></label>
+          <input id="productId" name="productId" required maxlength="100" autocomplete="off">
+          <small class="field-error" id="error-productId"></small>
+        </div>
+        <div class="field" data-field="sku">
+          <label for="sku">SKU</label>
+          <input id="sku" name="sku" maxlength="100" autocomplete="off">
+          <small class="field-error" id="error-sku"></small>
+        </div>
+        <div class="field" data-field="barcode">
+          <label for="barcode">Barcode</label>
+          <input id="barcode" name="barcode" maxlength="100" autocomplete="off">
+          <small class="field-error" id="error-barcode"></small>
+        </div>
+        <div class="field" data-field="name">
+          <label for="productName">Product name</label>
+          <input id="productName" name="name" maxlength="255" autocomplete="off">
+          <small class="field-error" id="error-name"></small>
+        </div>
+        <div class="field" data-field="quantity" id="quantityField">
+          <label for="quantity">Opening quantity <span>*</span></label>
+          <input id="quantity" name="quantity" type="number" min="0" step="1" required>
+          <small class="field-error" id="error-quantity"></small>
+        </div>
+        <div class="field" data-field="category">
+          <label for="productCategory">Category</label>
+          <input id="productCategory" name="category" maxlength="100" autocomplete="off">
+          <small class="field-error" id="error-category"></small>
+        </div>
+        <div class="field" data-field="unitPrice">
+          <label for="unitPrice">Unit price (₹) <span>*</span></label>
+          <input id="unitPrice" name="unitPrice" type="number" min="0" step="0.01" required>
+          <small class="field-error" id="error-unitPrice"></small>
+        </div>
+        <div class="field" data-field="expirationDate">
+          <label for="expirationDate">Expiration date</label>
+          <input id="expirationDate" name="expirationDate" type="date">
+          <small class="field-error" id="error-expirationDate"></small>
+        </div>
+        <div class="field" data-field="reorderLevel">
+          <label for="reorderLevel">Reorder level <span>*</span></label>
+          <input id="reorderLevel" name="reorderLevel" type="number" min="0" step="1" value="10" required>
+          <small class="field-error" id="error-reorderLevel"></small>
+        </div>
+      </div>
+      <p id="formError" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-dialog="itemDialog">Cancel</button>
+        <button class="button button-primary" id="saveItemButton" type="submit">Add item</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-small" id="movementDialog" aria-labelledby="movementDialogTitle">
+    <form id="movementForm" class="dialog-form" novalidate>
+      <div class="dialog-heading">
+        <div>
+          <p class="eyebrow">Stock movement</p>
+          <h2 id="movementDialogTitle">Stock in</h2>
+          <p class="panel-subtitle" id="movementDialogSubtitle">Record incoming units for a product.</p>
+        </div>
+        <button class="icon-button" type="button" data-close-dialog="movementDialog" aria-label="Close dialog">×</button>
+      </div>
+      <input id="movementType" type="hidden" value="IN">
+      <div class="field" data-field="productId">
+        <label for="movementProduct">Product <span>*</span></label>
+        <select id="movementProduct" name="productId" required><option value="">Select a product</option></select>
+        <small class="field-error" id="movement-error-productId"></small>
+      </div>
+      <div class="field" data-field="quantity">
+        <label for="movementQuantity">Quantity <span>*</span></label>
+        <input id="movementQuantity" name="quantity" type="number" min="1" step="1" required>
+        <small class="field-error" id="movement-error-quantity"></small>
+      </div>
+      <p class="movement-attribution">Recorded as <strong id="movementActor"></strong></p>
+      <p id="movementFormError" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-dialog="movementDialog">Cancel</button>
+        <button class="button button-primary" id="submitMovementButton" type="submit">Record movement</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog dialog-small" id="receiveDialog" aria-labelledby="receiveDialogTitle">
+    <form id="receiveForm" class="dialog-form">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">Purchase order</p><h2 id="receiveDialogTitle">Receive stock</h2><p class="panel-subtitle" id="receiveDialogSubtitle"></p></div>
+        <button class="icon-button" type="button" data-close-dialog="receiveDialog" aria-label="Close dialog">×</button>
+      </div>
+      <input id="receiveOrderId" type="hidden">
+      <div class="field"><label for="receiveQuantity">Quantity to receive <span>*</span></label><input id="receiveQuantity" type="number" min="1" step="1" required></div>
+      <div class="field"><label for="receiveBatchNumber">Batch number</label><input id="receiveBatchNumber" maxlength="100"></div>
+      <div class="field"><label for="receiveExpiryDate">Expiry date</label><input id="receiveExpiryDate" type="date"></div>
+      <p id="receiveFormError" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-outline" type="button" data-close-dialog="receiveDialog">Cancel</button>
+        <button class="button button-primary" id="receiveSubmitButton" type="submit">Receive stock</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js" defer></script>
+</body>
+</html>
