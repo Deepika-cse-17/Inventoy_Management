@@ -28,8 +28,11 @@ import static org.mockito.Mockito.any;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
 
 @WebMvcTest({AuthController.class, ContactController.class})
 @Import({SecurityConfig.class, WebConfig.class})
@@ -49,6 +52,14 @@ class AuthenticationAndContactControllerTest {
     @BeforeEach
     void configureCsrfSession() throws Exception {
         mockMvc.perform(get("/api/auth/csrf")).andExpect(status().isOk());
+    }
+
+    @Test
+    void csrfCookieAllowsSecureCrossSiteRequests() throws Exception {
+        mockMvc.perform(get("/api/auth/csrf"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Set-Cookie",
+                        allOf(containsString("SameSite=None"), containsString("Secure"))));
     }
 
     @Test
